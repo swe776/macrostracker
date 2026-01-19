@@ -114,6 +114,7 @@ function addFoodToDay(){
   if(!foodSelect.value || !grams.value) return;
   const f = foodDB[foodSelect.value];
   const ratio = grams.value / f.g;
+
   totals.calories += f.cal * ratio;
   totals.protein += f.p * ratio;
   totals.carbs += f.c * ratio;
@@ -121,11 +122,44 @@ function addFoodToDay(){
   totals.sugar += f.s * ratio;
   totals.fiber += f.fi * ratio;
 
-  foodTable.innerHTML += `<tr><td>${f.name}</td><td>${grams.value}</td><td>${(f.cal*ratio).toFixed(1)}</td><td>${(f.p*ratio).toFixed(1)}</td><td>${(f.c*ratio).toFixed(1)}</td><td>${(f.f*ratio).toFixed(1)}</td></tr>`;
+  // Add row with delete button
+  const rowIndex = foodTable.rows.length; // index for deletion
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td>${f.name}</td>
+    <td>${grams.value}</td>
+    <td>${(f.cal*ratio).toFixed(1)}</td>
+    <td>${(f.p*ratio).toFixed(1)}</td>
+    <td>${(f.c*ratio).toFixed(1)}</td>
+    <td>${(f.f*ratio).toFixed(1)}</td>
+    <td><button class="danger" onclick="removeFoodFromDay(this, ${f.cal*ratio}, ${f.p*ratio}, ${f.c*ratio}, ${f.f*ratio}, ${f.s*ratio}, ${f.fi*ratio})">✕</button></td>
+  `;
+  foodTable.appendChild(row);
+
   grams.value="";
   saveDaily();
   updateTotals();
 }
+
+function removeFoodFromDay(btn, cal, p, c, f, s, fi){
+  if(!confirm("Remove this food from daily log?")) return;
+
+  // Subtract the macros
+  totals.calories -= cal;
+  totals.protein -= p;
+  totals.carbs -= c;
+  totals.fat -= f;
+  totals.sugar -= s;
+  totals.fiber -= fi;
+
+  // Remove row from table
+  const row = btn.parentElement.parentElement;
+  row.remove();
+
+  saveDaily();
+  updateTotals();
+}
+
 
 function updateTotals() {
   totalCalories.textContent = totals.calories.toFixed(0);
@@ -200,6 +234,7 @@ function updateWeekly(){
   dashFat.style.width     = Math.min((weeklyFat/weeklyGoals.fat)*100,100) + "%";
   dashSugar.style.width   = Math.min((weeklySugar/weeklyGoals.sugar)*100,100) + "%";
   dashFiber.style.width   = Math.min((weeklyFiber/weeklyGoals.fiber)*100,100) + "%";
+  
 }
 
 /* ===================== Tesseract Scan ===================== */

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily & Weekly Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-family: sans-serif; background:#f9f9f9; margin:0; padding:0; }
+    .app { max-width: 900px; margin:auto; padding:20px; }
+    h1,h2,h3 { margin:5px 0; }
+    .card { background:white; padding:15px; margin-bottom:15px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    input, select, textarea { padding:5px; border:1px solid #ccc; border-radius:4px; flex:1; }
+    button { padding:5px 10px; border:none; border-radius:4px; cursor:pointer; }
+    button.full { flex:1; }
+    button.danger { background:#e74c3c; color:white; }
+    button.scan { background:#3498db; color:white; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    table th, table td { border:1px solid #ddd; padding:5px; text-align:center; }
+    .highlight { background:#f1f8ff; }
+    .stats { display:flex; gap:15px; flex-wrap:wrap; }
+    .stats div { flex:1; text-align:center; }
+    .bar { width:100%; height:20px; background:#eee; border-radius:10px; margin-bottom:10px; }
+    .fill { height:100%; border-radius:10px; transition:width 0.3s; }
+    .fill.protein { background:#2ecc71; }
+    .fill.deficit { background:#e67e22; }
+    .fill.carbs { background:#3498db; }
+    .fill.fat { background:#9b59b6; }
+    .fill.sugar { background:#e84393; }
+    .fill.fiber { background:#00b894; }
+    .day-workout { margin-bottom:15px; padding:10px; border:1px solid #ccc; border-radius:6px; background:#fff; }
+    .day-workout.today { border:2px solid #3498db; background:#f0f8ff; }
+    ul { padding-left:20px; margin:5px 0; }
+    .dashboard { display:flex; gap:20px; flex-wrap:wrap; }
+    .dash-item { flex:1; text-align:center; background:#fff; padding:10px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:10px; }
+    .dash-bar { width:80%; height:20px; background:#eee; margin:10px auto; border-radius:10px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>Daily & Weekly Tracker</h1>
+
+  <!-- TDEE -->
+  <div class="card">
+    <h2>Daily TDEE</h2>
+    <div class="row">
+      <input id="tdeeInput" type="number" placeholder="Enter TDEE (kcal)">
+      <button onclick="setTDEE()">Set</button>
+    </div>
+    <p>TDEE: <strong><span id="tdeeValue">0</span> kcal</strong></p>
+    <p>Deficit: <strong><span id="deficitValue">0</span> kcal</strong></p>
+  </div>
+
+  <!-- Add Food -->
+  <div class="card">
+    <h2>Add Food (Database)</h2>
+    <div class="row">
+      <input id="dbFoodName" placeholder="Food name">
+      <input id="dbServingGrams" type="number" placeholder="Serving (g)">
+      <input id="dbCalories" type="number" placeholder="Calories">
+      <input id="dbProtein" type="number" placeholder="Protein (g)">
+      <input id="dbCarbs" type="number" placeholder="Carbs (g)">
+      <input id="dbFat" type="number" placeholder="Fat (g)">
+      <input id="dbSugar" type="number" placeholder="Sugar (g)">
+      <input id="dbFiber" type="number" placeholder="Fiber (g)">
+    </div>
+    <div class="row">
+      <button class="full" onclick="addFoodToDB()">Add Food</button>
+      <button class="full scan" onclick="scanLabel()">📸 Scan Nutrition Label</button>
+      <input type="file" id="labelInput" accept="image/*" capture="environment" hidden>
+    </div>
+    <p id="scanStatus"></p>
+  </div>
+
+  <!-- Food Database Table -->
+  <div class="card">
+    <h2>Food Database</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Food</th><th>g</th><th>Cal</th><th>P</th><th>C</th><th>F</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="dbTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Daily Log -->
+  <div class="card">
+    <h2>Daily Log</h2>
+    <div class="row">
+      <select id="foodSelect"></select>
+      <input id="grams" type="number" placeholder="grams">
+      <button onclick="addFoodToDay()">Add</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Food</th><th>g</th><th>Cal</th><th>P</th><th>C</th><th>F</th>
+        </tr>
+      </thead>
+      <tbody id="foodTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Daily Totals -->
+  <div class="card highlight">
+    <h2>Daily Totals</h2>
+    <div class="stats">
+      <div>Calories: <span id="totalCalories">0</span> / <span id="dailyCalGoal">0</span></div>
+      <div>Protein: <span id="totalProtein">0</span> / <span id="dailyProteinGoal">0</span> g</div>
+      <div>Carbs: <span id="totalCarbs">0</span> / <span id="dailyCarbsGoal">0</span> g</div>
+      <div>Fat: <span id="totalFat">0</span> / <span id="dailyFatGoal">0</span> g</div>
+      <div>Sugar: <span id="totalSugar">0</span> / <span id="dailySugarGoal">0</span> g</div>
+      <div>Fiber: <span id="totalFiber">0</span> / <span id="dailyFiberGoal">0</span> g</div>
+      <div>Water: <span id="totalWater">0</span> / 3000 ml</div>
+    </div>
+  </div>
+
+  <!-- Water -->
+  <div class="card">
+    <h2>💧 Water Intake</h2>
+    <div class="row">
+      <input id="waterInput" type="number" placeholder="ml">
+      <button onclick="addWater()">Add</button>
+    </div>
+  </div>
+
+  <!-- Daily Habits -->
+  <div class="card">
+    <h2>Daily Habits</h2>
+    <div class="row"><label><input type="checkbox" id="alcohol"> Alcohol (special occasions)</label></div>
+    <div class="row"><label><input type="checkbox" id="reading"> Read 5 pages non-fiction</label></div>
+    <div class="row"><label><input type="checkbox" id="progressPic"> Weekly progress pic</label></div>
+  </div>
+
+  <!-- Notes / To-Do -->
+  <div class="card">
+    <h2>Notes / To-Do</h2>
+    <textarea id="notes" rows="4" placeholder="Write tasks or notes here..."></textarea>
+    <button class="danger full" onclick="clearNotes()">Clear Notes</button>
+  </div>
+
+  <!-- Weekly Dashboard -->
+  <div class="card highlight">
+    <h2>Weekly Progress Dashboard</h2>
+    <div class="dashboard">
+      <div class="dash-item">
+        <h3>Protein</h3>
+        <div class="dash-bar"><div id="dashProtein" class="fill protein"></div></div>
+        <span id="dashProteinText">0 / 595 g</span>
+      </div>
+      <div class="dash-item">
+        <h3>Deficit</h3>
+        <div class="dash-bar"><div id="dashDeficit" class="fill deficit"></div></div>
+        <span id="dashDeficitText">0 / 2600 kcal</span>
+      </div>
+      <div class="dash-item">
+        <h3>Carbs</h3>
+        <div class="dash-bar"><div id="dashCarbs" class="fill carbs"></div></div>
+        <span id="dashCarbsText">0 / 1400 g</span>
+      </div>
+      <div class="dash-item">
+        <h3>Fat</h3>
+        <div class="dash-bar"><div id="dashFat" class="fill fat"></div></div>
+        <span id="dashFatText">0 / 350 g</span>
+      </div>
+      <div class="dash-item">
+        <h3>Sugar</h3>
+        <div class="dash-bar"><div id="dashSugar" class="fill sugar"></div></div>
+        <span id="dashSugarText">0 / 140 g</span>
+      </div>
+      <div class="dash-item">
+        <h3>Fiber</h3>
+        <div class="dash-bar"><div id="dashFiber" class="fill fiber"></div></div>
+        <span id="dashFiberText">0 / 175 g</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="danger" onclick="clearDay()">Clear Day</button>
+
+  <!-- Weekly Workouts -->
+  <div class="card">
+    <h2>Weekly Workouts</h2>
+    <div id="workoutSchedule"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
